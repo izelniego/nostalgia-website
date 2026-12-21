@@ -147,6 +147,51 @@ h2 {
     margin-bottom: 30px;
 }
 
+.y2k-divider {
+    height: 3px;
+    background: linear-gradient(to right, transparent, #ff66cc, #cc66ff, #ff66cc, transparent);
+    margin: 10px auto;
+    max-width: 80%;
+    position: relative;
+}
+
+.y2k-divider::before,
+.y2k-divider::after {
+    content: '✦';
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ff66cc;
+    font-size: 0.8rem;
+}
+
+.y2k-divider::before { left: -15px; }
+.y2k-divider::after { right: -15px; }
+
+.fashion-emoji {
+    font-size: 4rem;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ffccff, #cc99ff);
+    border-radius: 5px;
+}
+
+.img-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f0f0ff;
+    border: 1px dashed #cc99ff;
+    border-radius: 5px;
+    color: #330066;
+    font-size: 0.8rem;
+    padding: 10px;
+    text-align: center;
+    min-height: 40px;
+}
+
 .intro {
     display: flow-root;
     text-align: left;
@@ -230,6 +275,14 @@ h2 {
     object-fit: contain;
     animation: spin 4s linear infinite;
     margin-right: 15px;
+}
+
+.css-cd {
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #333 15%, transparent 16%),
+                radial-gradient(circle at center, #666 17%, transparent 18%),
+                conic-gradient(from 0deg, #c0c0c0, #888, #c0c0c0, #999, #c0c0c0, #888, #c0c0c0);
+    box-shadow: 0 0 10px rgba(204, 102, 255, 0.5);
 }
 
 .controls {
