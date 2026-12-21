@@ -1,480 +1,553 @@
 // Y2K Nostalgic Website JavaScript
 
-function replaceBrokenImage(img) {
-    const fallback = document.createElement('div');
-    fallback.className = 'img-fallback';
-    fallback.textContent = img.alt || 'Image';
-    img.replaceWith(fallback);
+function handleBrokenImage(img) {
+    const backup = img.dataset.fallback;
+    if (backup) {
+        delete img.dataset.fallback;
+        img.src = backup;
+        return;
+    }
+    const box = document.createElement('div');
+    box.className = 'img-fallback';
+    box.textContent = img.alt || 'Image';
+    img.replaceWith(box);
 }
 
 document.addEventListener('error', function(e) {
-    if (e.target.tagName === 'IMG') replaceBrokenImage(e.target);
+    if (e.target.tagName === 'IMG') handleBrokenImage(e.target);
 }, true);
 
 // This script is deferred, so some images may have failed before the listener existed
 Array.from(document.images).forEach(function(img) {
-    if (img.complete && img.naturalWidth === 0) replaceBrokenImage(img);
+    if (img.complete && img.naturalWidth === 0) handleBrokenImage(img);
 });
 
-// Wait for the DOM to be fully loaded
+// localStorage throws when the browser blocks it, and saved data can be corrupt
+function loadSaved(key, defaultValue) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return value === null ? defaultValue : value;
+    } catch (err) {
+        return defaultValue;
+    }
+}
+
+function save(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+        // The site still works, it just won't remember
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
+    const $ = id => document.getElementById(id);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // =========================================================================
-    // FEATURE 1: Dial-up Connection Animation
-    // =========================================================================
-    const welcomePopup = document.getElementById('welcome-popup');
-    const enterSiteBtn = document.getElementById('enter-site');
-    const dialupStatus = document.getElementById('dialup-status');
-    const dialupBar = document.getElementById('dialup-bar');
-    const dialupText = document.getElementById('dialup-text');
-
-    if (enterSiteBtn && welcomePopup) {
-        enterSiteBtn.addEventListener('click', function() {
-            // Hide button, show dial-up animation
-            enterSiteBtn.style.display = 'none';
-            if (dialupStatus) {
-                dialupStatus.style.display = 'block';
-            }
-
-            const stages = [
-                { text: 'Dialing...', progress: 10 },
-                { text: 'beeee booo beee dooo KSSSHHHH...', progress: 25 },
-                { text: 'Connecting to AOL...', progress: 40 },
-                { text: 'KSSSHHH DINGDINGDING...', progress: 55 },
-                { text: 'Verifying username and password...', progress: 70 },
-                { text: 'Negotiating connection speed: 56kbps', progress: 85 },
-                { text: 'Connected! Welcome to the World Wide Web!', progress: 100 }
-            ];
-
-            let stageIndex = 0;
-
-            function advanceDialup() {
-                if (stageIndex < stages.length) {
-                    if (dialupText) dialupText.textContent = stages[stageIndex].text;
-                    if (dialupBar) dialupBar.style.width = stages[stageIndex].progress + '%';
-                    stageIndex++;
-                    setTimeout(advanceDialup, 600);
-                } else {
-                    // Connection complete — dismiss popup
-                    setTimeout(function() {
-                        welcomePopup.style.display = 'none';
-                    }, 500);
-                }
-            }
-
-            advanceDialup();
-        });
+    if (reducedMotion) {
+        document.querySelectorAll('marquee').forEach(m => m.stop && m.stop());
     }
 
     // =========================================================================
-    // Navigation with Page Transitions (Feature 6)
+    // Sound (everything is synthesized, there are no audio files)
+    // =========================================================================
+    let audio = null;
+
+    function getAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audio) audio = new AudioCtx();
+        if (audio.state !== 'running') audio.resume();
+        return audio;
+    }
+
+    function tone(ctx, out, type, freq, start, length, volume) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, start);
+        gain.gain.setValueAtTime(volume, start + length * 0.6);
+        gain.gain.linearRampToValueAtTime(0, start + length);
+        osc.connect(gain).connect(out);
+        osc.start(start);
+        osc.stop(start + length);
+        return osc;
+    }
+
+    function noise(ctx, out, start, length, volume, freq) {
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        source.buffer = buffer;
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, start);
+        gain.gain.linearRampToValueAtTime(0, start + length);
+        source.connect(filter).connect(gain).connect(out);
+        source.start(start);
+    }
+
+    function playDialup() {
+        const ctx = getAudio();
+        if (!ctx) return null;
+        const out = ctx.createGain();
+        out.gain.value = 0.12;
+        out.connect(ctx.destination);
+        const t = ctx.currentTime + 0.05;
+
+        tone(ctx, out, 'sine', 350, t, 0.5, 0.6);
+        tone(ctx, out, 'sine', 440, t, 0.5, 0.6);
+        [[697, 1209], [770, 1336], [852, 1477], [697, 1336], [941, 1336], [770, 1209], [852, 1209]].forEach((pair, i) => {
+            pair.forEach(freq => tone(ctx, out, 'sine', freq, t + 0.6 + i * 0.1, 0.08, 0.6));
+        });
+        tone(ctx, out, 'sine', 2100, t + 1.5, 0.6, 0.5);
+        [1200, 2400, 1200, 2400, 980, 1650].forEach((freq, i) => {
+            tone(ctx, out, 'square', freq, t + 2.15 + i * 0.09, 0.09, 0.25);
+        });
+        noise(ctx, out, t + 2.7, 0.7, 1, 1800);
+        tone(ctx, out, 'sawtooth', 600, t + 3.2, 0.25, 0.3);
+        noise(ctx, out, t + 3.4, 1.2, 1.2, 1200);
+        return out;
+    }
+
+    // =========================================================================
+    // Welcome popup and dial-up intro
+    // =========================================================================
+    const popup = $('welcome-popup');
+    const dialupStages = [
+        { text: 'Dialing...', progress: 10 },
+        { text: 'beeee booo beee dooo KSSSHHHH...', progress: 25 },
+        { text: 'Connecting to AOL...', progress: 40 },
+        { text: 'KSSSHHH DINGDINGDING...', progress: 55 },
+        { text: 'Verifying username and password...', progress: 70 },
+        { text: 'Negotiating connection speed: 56kbps', progress: 85 },
+        { text: 'Connected! Welcome to the World Wide Web!', progress: 100 }
+    ];
+    let dialupTimer = null;
+    let dialupSound = null;
+
+    function closePopup() {
+        clearTimeout(dialupTimer);
+        if (dialupSound) dialupSound.disconnect();
+        popup.style.display = 'none';
+    }
+
+    function runDialupStage(index) {
+        if (index === dialupStages.length) {
+            closePopup();
+            return;
+        }
+        $('dialup-text').textContent = dialupStages[index].text;
+        $('dialup-bar').style.width = dialupStages[index].progress + '%';
+        dialupTimer = setTimeout(() => runDialupStage(index + 1), 680);
+    }
+
+    $('enter-site').addEventListener('click', function() {
+        this.style.display = 'none';
+        $('dialup-status').style.display = 'block';
+        dialupSound = playDialup();
+        runDialupStage(0);
+    });
+
+    $('skip-intro').addEventListener('click', function(e) {
+        e.preventDefault();
+        closePopup();
+    });
+
+    $('enter-site').focus({ preventScroll: true });
+
+    // =========================================================================
+    // Navigation
     // =========================================================================
     const navLinks = document.querySelectorAll('nav a');
     const sections = document.querySelectorAll('main section');
-    const transitionAnimations = [
-        'section-fade-in',
-        'section-slide-in',
-        'section-pixelate-in',
-        'section-zoom-in'
-    ];
+    const transitions = ['section-fade-in', 'section-slide-in', 'section-pixelate-in', 'section-zoom-in'];
     let transitionIndex = 0;
 
-    navLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
+    function sectionFromHash(hash) {
+        return Array.from(sections).find(s => '#' + s.id === hash);
+    }
 
-            navLinks.forEach(l => l.classList.remove('active'));
-            sections.forEach(s => {
-                s.classList.remove('active-section');
-                s.style.animation = 'none';
-            });
-
-            this.classList.add('active');
-
-            const targetId = this.getAttribute('href').substring(1);
-            const targetSection = document.getElementById(targetId);
-            if (targetSection) {
-                // Apply a different transition each time
-                const animName = transitionAnimations[transitionIndex % transitionAnimations.length];
-                transitionIndex++;
-
-                // Force reflow to restart animation
-                targetSection.offsetHeight;
-                targetSection.style.animation = animName + ' 0.4s ease-out';
-                targetSection.classList.add('active-section');
-            }
+    function showSection(section) {
+        sections.forEach(s => s.classList.toggle('active-section', s === section));
+        navLinks.forEach(link => {
+            const isCurrent = link.hash === '#' + section.id;
+            link.classList.toggle('active', isCurrent);
+            if (isCurrent) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
         });
+        section.style.animation = transitions[transitionIndex++ % transitions.length] + ' 0.4s ease-out';
+    }
+
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a[href^="#"]');
+        const section = link && sectionFromHash(link.hash);
+        if (!section) return;
+        e.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        showSection(section);
+        if (!link.closest('nav')) $('main-content').scrollIntoView();
+    });
+
+    window.addEventListener('popstate', function() {
+        const section = location.hash ? sectionFromHash(location.hash) : $('home');
+        if (section) showSection(section);
+    });
+
+    const linkedSection = sectionFromHash(location.hash);
+    if (linkedSection) showSection(linkedSection);
+
+    document.querySelector('.back-to-top a').addEventListener('click', function(e) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     });
 
     // =========================================================================
-    // Music Player
+    // Music player: one original loop per track
+    // chords and lead are scale degrees; null is a rest
     // =========================================================================
+    const _ = null;
     const songs = [
-        "...Baby One More Time - Britney Spears",
-        "I Want It That Way - Backstreet Boys",
-        "No Scrubs - TLC",
-        "Wannabe - Spice Girls",
-        "Bye Bye Bye - *NSYNC",
-        "Say My Name - Destiny's Child",
-        "Genie in a Bottle - Christina Aguilera"
+        { title: '"...Baby One More Time" - Britney Spears', bpm: 96, root: 60, minor: true, chords: [0, 5, 2, 6],
+          lead: [0, _, 2, 4, _, 4, 2, _, 4, _, 7, 6, 4, _, 2, 1] },
+        { title: '"I Want It That Way" - Backstreet Boys', bpm: 84, root: 57, minor: false, chords: [0, 4, 5, 3],
+          lead: [4, _, _, 2, 4, _, 5, _, 7, _, 5, 4, 2, _, _, _] },
+        { title: '"No Scrubs" - TLC', bpm: 92, root: 56, minor: true, chords: [0, 3, 4, 0],
+          lead: [7, 4, _, 7, 4, _, 2, 4, _, 0, 2, _, 4, _, 2, _] },
+        { title: '"Wannabe" - Spice Girls', bpm: 112, root: 59, minor: false, chords: [0, 1, 3, 4],
+          lead: [0, 0, _, 2, _, 4, 4, _, 7, _, 4, _, 2, 4, 0, _] },
+        { title: '"Bye Bye Bye" - *NSYNC', bpm: 118, root: 55, minor: true, chords: [0, 0, 5, 6],
+          lead: [4, _, 4, _, 2, 0, _, 2, 7, _, 7, _, 6, 4, _, 2] },
+        { title: '"Say My Name" - Destiny\'s Child', bpm: 100, root: 58, minor: true, chords: [0, 6, 5, 4],
+          lead: [_, 0, 2, _, 4, _, 7, 4, _, 6, 4, _, 2, 0, _, _] },
+        { title: '"Genie in a Bottle" - Christina Aguilera', bpm: 88, root: 53, minor: true, chords: [0, 2, 3, 5],
+          lead: [7, _, 6, 7, _, 4, _, _, 5, _, 4, 5, _, 2, _, _] }
     ];
-
     let currentSong = 0;
-    const songTitle = document.getElementById('song-title');
-    const playButton = document.getElementById('play');
-    const prevButton = document.getElementById('prev');
-    const nextButton = document.getElementById('next');
-    const toggleMusic = document.getElementById('toggle-music');
-    let isPlaying = true;
+    let musicTimer = null;
+    let musicOut = null;
 
-    if (playButton) {
-        playButton.addEventListener('click', function() {
-            if (isPlaying) {
-                this.textContent = '▶';
-                isPlaying = false;
-            } else {
-                this.textContent = '❚❚';
-                isPlaying = true;
+    function noteFreq(song, degree) {
+        const scale = song.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+        const midi = song.root + scale[degree % 7] + 12 * Math.floor(degree / 7);
+        return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function scheduleStep(ctx, song, step, time, length) {
+        const beat = step % 8;
+        const chord = song.chords[Math.floor(step / 8) % 4];
+        const lead = song.lead[step % 16];
+        if ([0, 3, 4, 6].includes(beat)) tone(ctx, musicOut, 'triangle', noteFreq(song, chord) / 4, time, length, 0.9);
+        tone(ctx, musicOut, 'square', noteFreq(song, chord + [0, 2, 4, 2][beat % 4]), time, length * 0.5, 0.12);
+        if (lead !== null) tone(ctx, musicOut, 'square', noteFreq(song, chord + lead), time, length * 0.9, 0.28);
+        if (beat % 4 === 0) {
+            tone(ctx, musicOut, 'sine', 150, time, 0.14, 0.9).frequency.exponentialRampToValueAtTime(45, time + 0.13);
+        }
+        noise(ctx, musicOut, time, beat % 4 === 2 ? 0.12 : 0.03, beat % 4 === 2 ? 0.7 : 0.25, beat % 4 === 2 ? 1800 : 8000);
+    }
+
+    function stopMusic() {
+        clearInterval(musicTimer);
+        musicTimer = null;
+        if (musicOut) musicOut.disconnect();
+        musicOut = null;
+        updatePlayer();
+    }
+
+    function startMusic() {
+        stopMusic();
+        const ctx = getAudio();
+        if (!ctx) {
+            alert('Your browser can\'t play sound. Try Netscape Navigator 4.0!');
+            return;
+        }
+        musicOut = ctx.createGain();
+        musicOut.gain.value = 0.15;
+        musicOut.connect(ctx.destination);
+
+        const song = songs[currentSong];
+        const stepLength = 30 / song.bpm;
+        let step = 0;
+        let nextTime = ctx.currentTime + 0.1;
+        // Background tabs slow timers down to once a second, so stay further ahead there
+        function fillQueue() {
+            if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+            while (nextTime < ctx.currentTime + (document.hidden ? 1.5 : 0.4)) {
+                scheduleStep(ctx, song, step++, nextTime, stepLength);
+                nextTime += stepLength;
             }
-        });
+        }
+        fillQueue();
+        musicTimer = setInterval(fillQueue, 100);
+        updatePlayer();
     }
 
-    if (prevButton) {
-        prevButton.addEventListener('click', function() {
-            currentSong = (currentSong - 1 + songs.length) % songs.length;
-            if (songTitle) songTitle.textContent = songs[currentSong];
-            if (playButton) playButton.textContent = '❚❚';
-            isPlaying = true;
-        });
+    function updatePlayer() {
+        const playing = musicTimer !== null;
+        $('song-title').textContent = songs[currentSong].title;
+        $('midi-title').textContent = songs[currentSong].title;
+        $('play').textContent = playing ? '❚❚' : '▶';
+        $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        $('toggle-music').textContent = playing ? 'Stop Music' : 'Play Music';
+        $('cd').classList.toggle('paused', !playing);
+        document.querySelectorAll('.playlist li').forEach((li, i) => li.classList.toggle('current', i === currentSong));
     }
 
-    if (nextButton) {
-        nextButton.addEventListener('click', function() {
-            currentSong = (currentSong + 1) % songs.length;
-            if (songTitle) songTitle.textContent = songs[currentSong];
-            if (playButton) playButton.textContent = '❚❚';
-            isPlaying = true;
-        });
+    function toggleMusic() {
+        if (musicTimer === null) startMusic();
+        else stopMusic();
     }
 
-    if (toggleMusic) {
-        toggleMusic.addEventListener('click', function(e) {
-            e.preventDefault();
-            this.textContent = this.textContent === 'Stop Music' ? 'Play Music' : 'Stop Music';
-        });
+    function changeSong(offset) {
+        currentSong = (currentSong + offset + songs.length) % songs.length;
+        startMusic();
     }
+
+    $('play').addEventListener('click', toggleMusic);
+    $('prev').addEventListener('click', () => changeSong(-1));
+    $('next').addEventListener('click', () => changeSong(1));
+    $('toggle-music').addEventListener('click', function(e) {
+        e.preventDefault();
+        toggleMusic();
+    });
+    updatePlayer();
 
     // =========================================================================
-    // FEATURE 5: Guestbook with Persistence + Enhancements
+    // Guestbook
     // =========================================================================
-    const guestbookForm = document.getElementById('guestbook-form');
-    const guestbookEntries = document.getElementById('guestbook-entries');
-    const messageTextarea = document.getElementById('message');
-    const charCount = document.getElementById('char-count');
+    const guestbookForm = $('guestbook-form');
+    const moodEmojis = { happy: '😊', sad: '😢', excited: '🤩', bored: '😴', confused: '🤔' };
+    const savedEntries = loadSaved('y2k-guestbook', []);
+    let guestbook = Array.isArray(savedEntries) ? savedEntries.filter(entry => entry && entry.name && entry.message) : [];
 
-    const moodEmojis = {
-        happy: '😊',
-        sad: '😢',
-        excited: '🤩',
-        bored: '😴',
-        confused: '🤔'
-    };
+    function addGuestbookEntry(entry) {
+        const div = document.createElement('div');
+        div.className = 'entry';
 
-    // Character counter
-    if (messageTextarea && charCount) {
-        messageTextarea.addEventListener('input', function() {
-            charCount.textContent = '(' + this.value.length + '/500)';
-        });
-    }
-
-    // Load saved guestbook entries from localStorage
-    function loadGuestbookEntries() {
-        var saved = localStorage.getItem('y2k-guestbook');
-        if (!saved || !guestbookEntries) return;
-
-        var entries = JSON.parse(saved);
-        var heading = guestbookEntries.querySelector('h3');
-        var insertPoint = heading ? heading.nextSibling : guestbookEntries.firstChild;
-
-        entries.forEach(function(entry) {
-            var div = createEntryElement(entry.name, entry.asl, entry.date, entry.message, entry.mood);
-            guestbookEntries.insertBefore(div, insertPoint);
-            // Keep inserting after the last inserted entry
-            insertPoint = div.nextSibling;
-        });
-    }
-
-    function createEntryElement(name, asl, date, message, mood) {
-        var newEntry = document.createElement('div');
-        newEntry.className = 'entry';
-
-        var header = document.createElement('p');
+        const header = document.createElement('p');
         header.className = 'entry-header';
-        header.textContent = 'From: ' + name + ' (' + asl + ') - ' + date;
+        header.textContent = 'From: ' + entry.name + (entry.asl ? ' (' + entry.asl + ')' : '') + ' - ' + entry.date;
 
-        if (mood && moodEmojis[mood]) {
-            var moodSpan = document.createElement('span');
-            moodSpan.className = 'entry-mood';
-            moodSpan.textContent = moodEmojis[mood];
-            header.appendChild(moodSpan);
+        if (moodEmojis[entry.mood]) {
+            const mood = document.createElement('span');
+            mood.className = 'entry-mood';
+            mood.textContent = moodEmojis[entry.mood];
+            header.appendChild(mood);
         }
 
-        var msg = document.createElement('p');
-        msg.className = 'entry-message';
-        msg.textContent = message;
+        const message = document.createElement('p');
+        message.className = 'entry-message';
+        message.textContent = entry.message;
 
-        newEntry.appendChild(header);
-        newEntry.appendChild(msg);
-        return newEntry;
+        div.append(header, message);
+        const firstEntry = $('guestbook-entries').querySelector('.entry');
+        $('guestbook-entries').insertBefore(div, firstEntry);
     }
 
-    function saveGuestbookEntry(entryData) {
-        var saved = localStorage.getItem('y2k-guestbook');
-        var entries = saved ? JSON.parse(saved) : [];
-        entries.unshift(entryData);
-        // Keep max 50 entries
-        if (entries.length > 50) entries = entries.slice(0, 50);
-        localStorage.setItem('y2k-guestbook', JSON.stringify(entries));
-    }
+    guestbook.slice().reverse().forEach(addGuestbookEntry);
 
-    loadGuestbookEntries();
-
-    if (guestbookForm && guestbookEntries) {
-        guestbookForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            var name = document.getElementById('name').value;
-            var asl = document.getElementById('asl').value;
-            var message = document.getElementById('message').value;
-            var mood = document.getElementById('mood').value;
-
-            var now = new Date();
-            var date = (now.getMonth() + 1).toString().padStart(2, '0') + '/' +
-                       now.getDate().toString().padStart(2, '0') + '/' +
-                       now.getFullYear();
-
-            var newEntry = createEntryElement(name, asl, date, message, mood);
-
-            var heading = guestbookEntries.querySelector('h3');
-            var insertPoint = heading ? heading.nextSibling : guestbookEntries.firstChild;
-            guestbookEntries.insertBefore(newEntry, insertPoint);
-
-            saveGuestbookEntry({ name: name, asl: asl, date: date, message: message, mood: mood });
-
-            guestbookForm.reset();
-            if (charCount) charCount.textContent = '(0/500)';
-            alert('Thanks for signing my guestbook!');
-        });
-    }
-
-    // =========================================================================
-    // Poll
-    // =========================================================================
-    var pollForm = document.getElementById('poll-form');
-    var pollResults = document.querySelector('.poll-results');
-
-    if (pollForm) {
-        pollForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            var selected = pollForm.querySelector('input[name="poll"]:checked');
-            if (!selected) {
-                alert('Please select an option before voting!');
-                return;
-            }
-            pollForm.style.display = 'none';
-            if (pollResults) pollResults.style.display = 'block';
-            alert('Thanks for voting! ✨');
-        });
-    }
-
-    // =========================================================================
-    // Dead Link Handlers
-    // =========================================================================
-    document.querySelectorAll('.download-button').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            alert('Error 404: File not found!\nJust like the old days! 😄');
-        });
+    $('message').addEventListener('input', function() {
+        $('char-count').textContent = '(' + this.value.length + '/500)';
     });
 
-    document.querySelectorAll('.links a[href="#"]').forEach(function(link) {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            alert('This link is broken!\n\n"This page has been removed because GeoCities has closed."\n\nRIP GeoCities 1994-2009');
-        });
-    });
-
-    document.querySelectorAll('.webring-nav a').forEach(function(link) {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            alert('The webring has disbanded.\nAll good things must come to an end! 💔');
-        });
-    });
-
-    document.querySelectorAll('footer a[href="#"]').forEach(function(link) {
-        if (link.id === 'toggle-music') return;
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            alert('Service no longer available.\nTry MySpace instead! 😂');
-        });
-    });
-
-    // =========================================================================
-    // Visitor Counter
-    // =========================================================================
-    var counter = document.getElementById('counter');
-    if (counter) {
-        var count = parseInt(localStorage.getItem('y2k-visitor-count'), 10);
-        if (isNaN(count)) count = 1337;
-        count++;
-        localStorage.setItem('y2k-visitor-count', count);
-        counter.textContent = count.toLocaleString();
-
-        setInterval(function() {
-            count++;
-            localStorage.setItem('y2k-visitor-count', count);
-            counter.textContent = count.toLocaleString();
-        }, 60000);
-    }
-
-    // =========================================================================
-    // Cursor Trail
-    // =========================================================================
-    var cursorTrail = document.getElementById('cursor-trail');
-    if (cursorTrail) {
-        var trailElements = [];
-        var trailLength = 20;
-
-        for (var i = 0; i < trailLength; i++) {
-            var div = document.createElement('div');
-            cursorTrail.appendChild(div);
-            trailElements.push(div);
+    guestbookForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const entry = {
+            name: $('name').value.trim(),
+            asl: $('asl').value.trim(),
+            message: $('message').value.trim(),
+            mood: $('mood').value,
+            date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })
+        };
+        if (!entry.name || !entry.message) {
+            alert('Please fill in your name and a message!');
+            return;
         }
+        guestbook = [entry].concat(guestbook).slice(0, 50);
+        save('y2k-guestbook', guestbook);
+        addGuestbookEntry(entry);
+        guestbookForm.reset();
+        $('char-count').textContent = '(0/500)';
+        alert('Thanks for signing my guestbook!');
+    });
+
+    // =========================================================================
+    // Daily poll: starting votes plus the visitor's own
+    // =========================================================================
+    const pollVotes = { nsync: 45, bsb: 35, '98degrees': 15, 'o-town': 5 };
+    const today = new Date().toDateString();
+
+    function showPollResults(vote) {
+        const total = Object.values(pollVotes).reduce((sum, n) => sum + n, 0) + 1;
+        Object.keys(pollVotes).forEach(id => {
+            const percent = Math.round((pollVotes[id] + (id === vote ? 1 : 0)) / total * 100);
+            const bar = document.createElement('div');
+            bar.className = 'result-bar';
+            bar.style.setProperty('--pct', percent + '%');
+            bar.textContent = document.querySelector('label[for="' + id + '"]').textContent +
+                ' (' + percent + '%)' + (id === vote ? ' ← your vote!' : '');
+            $('poll-results').appendChild(bar);
+        });
+        $('poll-form').style.display = 'none';
+    }
+
+    const savedVote = loadSaved('y2k-poll', {});
+    if (savedVote.date === today && savedVote.vote in pollVotes) showPollResults(savedVote.vote);
+
+    $('poll-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const selected = this.querySelector('input:checked');
+        if (!selected) {
+            alert('Please select an option before voting!');
+            return;
+        }
+        save('y2k-poll', { date: today, vote: selected.value });
+        showPollResults(selected.value);
+    });
+
+    // =========================================================================
+    // Joke links
+    // =========================================================================
+    function alertOnClick(selector, message) {
+        document.querySelectorAll(selector).forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                alert(message);
+            });
+        });
+    }
+
+    alertOnClick('.links a', 'This link is broken!\n\n"This page has been removed because GeoCities has closed."\n\nRIP GeoCities 1994-2009');
+    alertOnClick('.webring-nav a', 'The webring has disbanded.\nAll good things must come to an end! 💔');
+    alertOnClick('footer a[href="#"]:not(#toggle-music)', 'Service no longer available.\nTry MySpace instead! 😂');
+
+    // =========================================================================
+    // Visitor counter
+    // =========================================================================
+    let visitors = Number(loadSaved('y2k-visitor-count', 1337)) || 1337;
+
+    function countVisitor() {
+        visitors++;
+        save('y2k-visitor-count', visitors);
+        $('counter').textContent = visitors.toLocaleString('en-US');
+        $('counter-digits').replaceChildren(...String(visitors).padStart(6, '0').split('').map(digit => {
+            const span = document.createElement('span');
+            span.textContent = digit;
+            return span;
+        }));
+    }
+
+    countVisitor();
+    setInterval(countVisitor, 60000);
+
+    // =========================================================================
+    // Cursor trail (mouse only: on touch screens the dots get stuck where you tap)
+    // =========================================================================
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion) {
+        const trailLength = 20;
+        const trail = Array.from({ length: trailLength }, () => $('cursor-trail').appendChild(document.createElement('div')));
+        const positions = [];
+        let fadeTimer;
 
         document.addEventListener('mousemove', function(e) {
-            for (var j = trailElements.length - 1; j > 0; j--) {
-                trailElements[j].style.left = trailElements[j-1].style.left;
-                trailElements[j].style.top = trailElements[j-1].style.top;
-            }
-            trailElements[0].style.left = e.clientX + 'px';
-            trailElements[0].style.top = e.clientY + 'px';
-            trailElements.forEach(function(el, idx) {
-                el.style.opacity = 1 - (idx / trailLength);
+            // Browsers also send this event on page load, before the mouse has moved
+            if (!e.movementX && !e.movementY) return;
+            clearTimeout(fadeTimer);
+            fadeTimer = setTimeout(() => {
+                positions.length = 0;
+                trail.forEach(dot => { dot.style.opacity = 0; });
+            }, 300);
+            positions.unshift([e.clientX, e.clientY]);
+            positions.length = Math.min(positions.length, trailLength);
+            positions.forEach(([x, y], i) => {
+                trail[i].style.left = x + 'px';
+                trail[i].style.top = y + 'px';
+                trail[i].style.opacity = 1 - i / trailLength;
             });
         });
     }
 
     // =========================================================================
-    // Sparkle Effect (pooled)
+    // Sparkles
     // =========================================================================
-    var sparklePool = [];
-    var maxSparkles = 10;
+    if (!reducedMotion) {
+        const sparkles = Array.from({ length: 10 }, () => {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'sparkle';
+            return document.body.appendChild(sparkle);
+        });
+        let sparkleIndex = 0;
 
-    for (var s = 0; s < maxSparkles; s++) {
-        var sparkle = document.createElement('div');
-        sparkle.className = 'sparkle';
-        sparkle.style.position = 'fixed';
-        sparkle.style.width = '5px';
-        sparkle.style.height = '5px';
-        sparkle.style.borderRadius = '50%';
-        sparkle.style.pointerEvents = 'none';
-        sparkle.style.zIndex = '9998';
-        sparkle.style.boxShadow = '0 0 5px white';
-        sparkle.style.transition = 'opacity 0.5s';
-        sparkle.style.opacity = '0';
-        document.body.appendChild(sparkle);
-        sparklePool.push(sparkle);
+        setInterval(function() {
+            const sparkle = sparkles[sparkleIndex++ % sparkles.length];
+            sparkle.style.left = Math.random() * 100 + 'vw';
+            sparkle.style.top = Math.random() * 100 + 'vh';
+            sparkle.style.backgroundColor = 'hsl(' + Math.random() * 360 + ', 100%, 75%)';
+            sparkle.style.opacity = '1';
+            setTimeout(() => { sparkle.style.opacity = '0'; }, 500);
+        }, 500);
     }
 
-    var sparkleIdx = 0;
-    setInterval(function() {
-        var sp = sparklePool[sparkleIdx];
-        sp.style.left = Math.random() * window.innerWidth + 'px';
-        sp.style.top = Math.random() * window.innerHeight + 'px';
-        sp.style.backgroundColor = 'hsl(' + (Math.random() * 360) + ', 100%, 75%)';
-        sp.style.opacity = '1';
-        setTimeout(function() { sp.style.opacity = '0'; }, 500);
-        sparkleIdx = (sparkleIdx + 1) % maxSparkles;
-    }, 500);
-
-    // Blink construction images
-    document.querySelectorAll('.construction img').forEach(function(el) {
-        el.style.animation = 'blink 1s infinite';
-    });
-
     // =========================================================================
-    // FEATURE 2: Easter Eggs
+    // Easter eggs
     // =========================================================================
-
-    // --- Easter Egg: Konami Code ---
-    var konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-    var konamiIndex = 0;
-
-    // --- Easter Egg: BSOD (click under construction 5 times) ---
-    var constructionClicks = 0;
-    var bsod = document.getElementById('bsod');
-
-    document.querySelectorAll('.construction').forEach(function(img) {
-        img.addEventListener('click', function() {
-            constructionClicks++;
-            if (constructionClicks >= 5 && bsod) {
-                constructionClicks = 0;
-                bsod.style.display = 'flex';
-
-                // Allow dismissal after 2 seconds
-                setTimeout(function() {
-                    function dismissBsod(ev) {
-                        bsod.style.display = 'none';
-                        document.removeEventListener('keydown', dismissBsod);
-                        document.removeEventListener('click', dismissBsod);
-                    }
-                    document.addEventListener('keydown', dismissBsod);
-                    document.addEventListener('click', dismissBsod);
-                }, 2000);
+    function onFifthClick(element, action) {
+        let clicks = 0;
+        element.addEventListener('click', function() {
+            clicks++;
+            if (clicks === 5) {
+                clicks = 0;
+                action();
             }
         });
-    });
+    }
 
-    // --- Easter Egg: Y2K Glitch (type "y2k") ---
-    var glitchSequence = ['y', '2', 'k'];
-    var glitchIndex = 0;
-
-    document.addEventListener('keydown', function(e) {
-        // Konami code check
-        if (e.key === konamiCode[konamiIndex]) {
-            konamiIndex++;
-            if (konamiIndex === konamiCode.length) {
-                document.body.style.backgroundImage = 'url(https://web.archive.org/web/20090901000000/http://www.geocities.com/Athens/Olympus/5939/stars.gif)';
-                alert('You found the secret code! Welcome to SUPER Y2K MODE!');
-                konamiIndex = 0;
-            }
-        } else {
-            konamiIndex = 0;
-        }
-
-        // Y2K glitch check
-        if (e.key.toLowerCase() === glitchSequence[glitchIndex]) {
-            glitchIndex++;
-            if (glitchIndex === glitchSequence.length) {
-                glitchIndex = 0;
-                triggerGlitch();
-            }
-        } else {
-            glitchIndex = 0;
-        }
-    });
-
-    function triggerGlitch() {
-        document.body.classList.add('glitching');
+    function showBsod() {
+        $('bsod').style.display = 'flex';
         setTimeout(function() {
-            document.body.classList.remove('glitching');
+            function dismiss() {
+                $('bsod').style.display = 'none';
+                document.removeEventListener('keydown', dismiss);
+                document.removeEventListener('click', dismiss);
+            }
+            document.addEventListener('keydown', dismiss);
+            document.addEventListener('click', dismiss);
         }, 2000);
     }
 
+    function triggerGlitch() {
+        document.body.classList.add('glitching');
+        setTimeout(() => document.body.classList.remove('glitching'), 2000);
+    }
+
+    onFifthClick($('construction'), showBsod);
+    // Phones have no keyboard to type "y2k" on
+    onFifthClick(document.querySelector('.glitter-text'), triggerGlitch);
+
+    const konamiCode = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
+    let recentKeys = [];
+
+    document.addEventListener('keydown', function(e) {
+        if (!e.key || e.target.closest('input, textarea, select')) return;
+        recentKeys = recentKeys.concat(e.key.length === 1 ? e.key.toLowerCase() : e.key).slice(-10);
+        const typed = recentKeys.join(' ');
+
+        if (typed === konamiCode) {
+            document.body.classList.add('super-y2k');
+            alert('You found the secret code! Welcome to SUPER Y2K MODE!');
+        } else if (typed.endsWith('y 2 k')) {
+            triggerGlitch();
+        }
+    });
+
     // =========================================================================
-    // FEATURE 3: Y2K Trivia Quiz
+    // Y2K trivia quiz
     // =========================================================================
-    var quizQuestions = [
+    const quizQuestions = [
         {
             question: 'What year did the movie "Titanic" come out?',
             options: ['1995', '1996', '1997', '1998'],
@@ -501,7 +574,7 @@ document.addEventListener('DOMContentLoaded', function() {
             correct: 1
         },
         {
-            question: 'What was the name of the free web hosting service by Yahoo?',
+            question: 'Which free web hosting service did Yahoo! buy in 1999?',
             options: ['Angelfire', 'Tripod', 'GeoCities', 'Xanga'],
             correct: 2
         },
@@ -511,9 +584,9 @@ document.addEventListener('DOMContentLoaded', function() {
             correct: 1
         },
         {
-            question: 'What was the dominant search engine before Google?',
-            options: ['Yahoo!', 'AskJeeves', 'AltaVista', 'Lycos'],
-            correct: 2
+            question: 'Which search engine had a butler who answered your questions?',
+            options: ['Yahoo!', 'Ask Jeeves', 'AltaVista', 'Lycos'],
+            correct: 1
         },
         {
             question: 'What file-sharing service was shut down in 2001?',
@@ -521,7 +594,7 @@ document.addEventListener('DOMContentLoaded', function() {
             correct: 1
         },
         {
-            question: 'Which phone was the most popular in the late 90s?',
+            question: 'Which phone from 2000 is famous for Snake and being nearly indestructible?',
             options: ['Motorola Razr', 'Nokia 3310', 'BlackBerry', 'iPhone'],
             correct: 1
         },
@@ -536,12 +609,12 @@ document.addEventListener('DOMContentLoaded', function() {
             correct: 2
         },
         {
-            question: 'What was the standard internet connection speed in 1999?',
+            question: 'What was the top speed of a typical dial-up modem in 1999?',
             options: ['56 kbps', '1 Mbps', '10 Mbps', '100 Mbps'],
             correct: 0
         },
         {
-            question: 'What virtual pet was a 90s craze?',
+            question: 'Which egg-shaped virtual pet was a 90s craze?',
             options: ['Furby', 'Tamagotchi', 'Neopets', 'Webkinz'],
             correct: 1
         },
@@ -552,153 +625,97 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     ];
 
-    var quizState = {
-        currentQuestion: 0,
-        score: 0,
-        questions: [],
-        active: false
-    };
+    let quizRound = [];
+    let quizIndex = 0;
+    let quizScore = 0;
 
-    var quizQuestionEl = document.getElementById('quiz-question');
-    var quizOptionsEl = document.getElementById('quiz-options');
-    var quizProgressBar = document.getElementById('quiz-progress-bar');
-    var quizScoreText = document.getElementById('quiz-score-text');
-    var quizResult = document.getElementById('quiz-result');
-    var quizFinalScore = document.getElementById('quiz-final-score');
-    var quizBadge = document.getElementById('quiz-badge');
-    var quizStartBtn = document.getElementById('quiz-start');
-    var quizRestartBtn = document.getElementById('quiz-restart');
-
-    function shuffleArray(arr) {
-        var shuffled = arr.slice();
-        for (var i = shuffled.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
-            var temp = shuffled[i];
-            shuffled[i] = shuffled[j];
-            shuffled[j] = temp;
+    function shuffle(items) {
+        const shuffled = items.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
         }
         return shuffled;
     }
 
-    function startQuiz() {
-        quizState.questions = shuffleArray(quizQuestions).slice(0, 10);
-        quizState.currentQuestion = 0;
-        quizState.score = 0;
-        quizState.active = true;
+    function updateQuizScore() {
+        $('quiz-score-text').textContent = 'Score: ' + quizScore + '/' + quizRound.length;
+    }
 
-        if (quizStartBtn) quizStartBtn.style.display = 'none';
-        if (quizResult) quizResult.style.display = 'none';
+    function startQuiz() {
+        quizRound = shuffle(quizQuestions).slice(0, 10);
+        quizIndex = 0;
+        quizScore = 0;
+        $('quiz-start').style.display = 'none';
+        $('quiz-result').style.display = 'none';
+        $('quiz-progress').style.display = 'block';
+        updateQuizScore();
         showQuestion();
     }
 
     function showQuestion() {
-        if (!quizState.active) return;
-        var q = quizState.questions[quizState.currentQuestion];
-        var total = quizState.questions.length;
-
-        if (quizQuestionEl) {
-            quizQuestionEl.textContent = 'Q' + (quizState.currentQuestion + 1) + '/' + total + ': ' + q.question;
-        }
-
-        if (quizProgressBar) {
-            quizProgressBar.style.width = ((quizState.currentQuestion / total) * 100) + '%';
-        }
-
-        if (quizScoreText) {
-            quizScoreText.textContent = 'Score: ' + quizState.score + '/' + total;
-        }
-
-        if (quizOptionsEl) {
-            quizOptionsEl.innerHTML = '';
-            q.options.forEach(function(option, idx) {
-                var btn = document.createElement('button');
-                btn.className = 'quiz-option';
-                btn.textContent = option;
-                btn.addEventListener('click', function() {
-                    handleAnswer(idx);
-                });
-                quizOptionsEl.appendChild(btn);
-            });
-        }
+        const question = quizRound[quizIndex];
+        $('quiz-question').textContent = 'Q' + (quizIndex + 1) + '/' + quizRound.length + ': ' + question.question;
+        $('quiz-progress-bar').style.width = quizIndex / quizRound.length * 100 + '%';
+        $('quiz-options').replaceChildren(...question.options.map((option, i) => {
+            const button = document.createElement('button');
+            button.className = 'quiz-option';
+            button.textContent = option;
+            button.addEventListener('click', () => answerQuestion(i));
+            return button;
+        }));
     }
 
-    function handleAnswer(selectedIdx) {
-        var q = quizState.questions[quizState.currentQuestion];
-        var buttons = quizOptionsEl.querySelectorAll('.quiz-option');
-
-        // Disable all buttons
-        buttons.forEach(function(btn) { btn.classList.add('disabled'); });
-
-        // Highlight correct and wrong
-        buttons[q.correct].classList.add('correct');
-        if (selectedIdx !== q.correct) {
-            buttons[selectedIdx].classList.add('wrong');
+    function answerQuestion(choice) {
+        const correct = quizRound[quizIndex].correct;
+        const buttons = $('quiz-options').querySelectorAll('.quiz-option');
+        buttons.forEach(button => { button.disabled = true; });
+        buttons[correct].classList.add('correct');
+        buttons[correct].textContent += ' ✔';
+        if (choice === correct) {
+            quizScore++;
         } else {
-            quizState.score++;
+            buttons[choice].classList.add('wrong');
+            buttons[choice].textContent += ' ✘';
         }
+        updateQuizScore();
 
-        if (quizScoreText) {
-            quizScoreText.textContent = 'Score: ' + quizState.score + '/' + quizState.questions.length;
-        }
-
-        // Advance after delay
         setTimeout(function() {
-            quizState.currentQuestion++;
-            if (quizState.currentQuestion < quizState.questions.length) {
-                showQuestion();
-            } else {
-                showQuizResult();
-            }
+            quizIndex++;
+            if (quizIndex < quizRound.length) showQuestion();
+            else showQuizResult();
         }, 1200);
     }
 
     function showQuizResult() {
-        quizState.active = false;
-        var total = quizState.questions.length;
-        var score = quizState.score;
-        var pct = Math.round((score / total) * 100);
+        const percent = Math.round(quizScore / quizRound.length * 100);
+        let badge = '😬 Y2K Who? Were you even alive in the 90s?!';
+        if (percent === 100) badge = '🏆 Y2K Master! You are totally all that!';
+        else if (percent >= 80) badge = '⭐ Y2K Expert! You so totally rock!';
+        else if (percent >= 60) badge = '✨ Y2K Fan! Talk to the hand... you know your stuff!';
+        else if (percent >= 40) badge = '🌟 Y2K Newbie! Not bad, but study up buttercup!';
 
-        if (quizQuestionEl) quizQuestionEl.textContent = '';
-        if (quizOptionsEl) quizOptionsEl.innerHTML = '';
-        if (quizProgressBar) quizProgressBar.style.width = '100%';
-
-        var badge = '';
-        if (pct === 100) badge = '🏆 Y2K Master! You are totally all that!';
-        else if (pct >= 80) badge = '⭐ Y2K Expert! You so totally rock!';
-        else if (pct >= 60) badge = '✨ Y2K Fan! Talk to the hand... you know your stuff!';
-        else if (pct >= 40) badge = '🌟 Y2K Newbie! Not bad, but study up buttercup!';
-        else badge = '😬 Y2K Who? Were you even alive in the 90s?!';
-
-        if (quizFinalScore) quizFinalScore.textContent = 'You scored ' + score + '/' + total + ' (' + pct + '%)';
-        if (quizBadge) quizBadge.textContent = badge;
-        if (quizResult) quizResult.style.display = 'block';
+        $('quiz-question').textContent = '';
+        $('quiz-options').replaceChildren();
+        $('quiz-progress-bar').style.width = '100%';
+        $('quiz-final-score').textContent = 'You scored ' + quizScore + '/' + quizRound.length + ' (' + percent + '%)';
+        $('quiz-badge').textContent = badge;
+        $('quiz-result').style.display = 'block';
     }
 
-    if (quizStartBtn) {
-        quizStartBtn.addEventListener('click', startQuiz);
-    }
-    if (quizRestartBtn) {
-        quizRestartBtn.addEventListener('click', startQuiz);
-    }
+    $('quiz-start').addEventListener('click', startQuiz);
+    $('quiz-restart').addEventListener('click', startQuiz);
 
     // =========================================================================
-    // FEATURE 4: AIM Chat Simulator
+    // AIM chat
     // =========================================================================
-    var aimChat = document.getElementById('aim-chat');
-    var aimMessages = document.getElementById('aim-messages');
-    var aimInput = document.getElementById('aim-input');
-    var aimSend = document.getElementById('aim-send');
-    var aimClose = document.getElementById('aim-close');
-    var aimMinimize = document.getElementById('aim-minimize');
-    var aimTitlebar = document.getElementById('aim-titlebar');
-    var aimChatTitle = document.getElementById('aim-chat-title');
-    var aimTyping = document.getElementById('aim-typing');
-    var aimTypingName = document.getElementById('aim-typing-name');
-
-    var currentBuddy = null;
-    var buddyResponseIndex = {};
-
-    var buddyResponses = {
+    const aimChat = $('aim-chat');
+    const greetings = {
+        ChandlerBing: "Hey! Could this chat BE any more exciting?",
+        RossGeller: "Hey! Did you know the word 'chat' comes from Middle English?",
+        MonicaGeller: "Hi! Oh good, I was just organizing my buddy list alphabetically!"
+    };
+    const buddyResponses = {
         ChandlerBing: [
             "Could this BE any more of a conversation?",
             "I'm not great at the advice. Can I interest you in a sarcastic comment?",
@@ -725,148 +742,104 @@ document.addEventListener('DOMContentLoaded', function() {
             "SEVEN! SEVEN! SEVEN!",
             "I'm breezy! I'm not trying to be breezy, I AM breezy!",
             "That's it! You just lost your bathroom privileges!"
-        ],
-        PhoebeBuffay: [
-            "Oh, I wish I could but I don't want to.",
-            "Smelly cat, smelly cat... what are they feeding you?",
-            "She's your lobster!",
-            "I don't even have a pla.",
-            "Come on, Ross, you're a paleontologist. Dig a little deeper.",
-            "My eyes! MY EYES!",
-            "I'm a very open-minded person. But this is too much."
         ]
     };
 
-    // Open chat when clicking a buddy
-    document.querySelectorAll('.buddy').forEach(function(buddy) {
-        buddy.addEventListener('click', function() {
+    // One conversation per buddy, so replies never land in someone else's window
+    const chats = {};
+    let currentBuddy = null;
+
+    function renderChat() {
+        const chat = chats[currentBuddy];
+        $('aim-chat-title').textContent = currentBuddy + ' - Instant Message';
+        $('aim-typing-name').textContent = currentBuddy;
+        $('aim-typing').style.display = chat.pendingReplies ? 'block' : 'none';
+        $('aim-messages').replaceChildren(...chat.messages.map(message => {
+            const line = document.createElement('div');
+            line.className = 'aim-msg';
+            const name = document.createElement('span');
+            name.className = 'aim-username ' + (message.self ? 'self' : 'buddy-name');
+            name.textContent = (message.self ? 'You' : currentBuddy) + ': ';
+            line.append(name, message.text);
+            return line;
+        }));
+        $('aim-messages').scrollTop = $('aim-messages').scrollHeight;
+    }
+
+    function moveChat(left, top) {
+        const maxLeft = window.innerWidth - aimChat.offsetWidth;
+        const maxTop = window.innerHeight - $('aim-titlebar').offsetHeight;
+        aimChat.style.left = Math.max(0, Math.min(left, maxLeft)) + 'px';
+        aimChat.style.top = Math.max(0, Math.min(top, maxTop)) + 'px';
+        aimChat.style.right = 'auto';
+        aimChat.style.bottom = 'auto';
+    }
+
+    function setMinimized(minimized) {
+        aimChat.classList.toggle('minimized', minimized);
+        $('aim-minimize').textContent = minimized ? '□' : '_';
+        $('aim-minimize').setAttribute('aria-label', minimized ? 'Restore chat' : 'Minimize chat');
+    }
+
+    function openChat(buddy) {
+        if (!chats[buddy]) {
+            chats[buddy] = { messages: [{ text: greetings[buddy] }], pendingReplies: 0, nextResponse: 0 };
+        }
+        currentBuddy = buddy;
+        aimChat.style.display = 'block';
+        setMinimized(false);
+        renderChat();
+    }
+
+    function sendMessage() {
+        const text = $('aim-input').value.trim();
+        if (!text) return;
+        $('aim-input').value = '';
+
+        const buddy = currentBuddy;
+        const chat = chats[buddy];
+        chat.messages.push({ text: text, self: true });
+        chat.pendingReplies++;
+        renderChat();
+
+        setTimeout(function() {
+            const responses = buddyResponses[buddy];
+            chat.pendingReplies--;
+            chat.messages.push({ text: responses[chat.nextResponse++ % responses.length] });
+            if (currentBuddy === buddy) renderChat();
+        }, 1000 + Math.random() * 2000);
+    }
+
+    document.querySelectorAll('.buddy').forEach(button => {
+        button.addEventListener('click', function() {
             if (this.classList.contains('offline')) {
-                alert(this.dataset.buddy + ' is offline.\nAway message: "' + (this.dataset.away || 'Gone') + '"');
-                return;
+                alert(this.dataset.buddy + ' is offline.\nAway message: "' + this.dataset.away + '"');
+            } else {
+                openChat(this.dataset.buddy);
             }
-
-            currentBuddy = this.dataset.buddy;
-            if (!buddyResponseIndex[currentBuddy]) buddyResponseIndex[currentBuddy] = 0;
-
-            if (aimChat) aimChat.style.display = 'block';
-            if (aimChatTitle) aimChatTitle.textContent = currentBuddy + ' - Instant Message';
-            if (aimTypingName) aimTypingName.textContent = currentBuddy;
-            if (aimMessages) aimMessages.innerHTML = '';
-
-            // Opening message
-            addAimMessage(currentBuddy, getGreeting(currentBuddy), false);
         });
     });
 
-    function getGreeting(buddy) {
-        var greetings = {
-            ChandlerBing: "Hey! Could this chat BE any more exciting?",
-            RossGeller: "Hey! Did you know the word 'chat' comes from Middle English?",
-            MonicaGeller: "Hi! Oh good, I was just organizing my buddy list alphabetically!",
-            PhoebeBuffay: "Oh hi! My psychic told me someone would message me today!"
-        };
-        return greetings[buddy] || "Hey there!";
-    }
+    $('aim-send').addEventListener('click', sendMessage);
+    $('aim-input').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.isComposing) sendMessage();
+    });
+    $('aim-close').addEventListener('click', () => { aimChat.style.display = 'none'; });
+    $('aim-minimize').addEventListener('click', () => setMinimized(!aimChat.classList.contains('minimized')));
 
-    function addAimMessage(username, text, isSelf) {
-        if (!aimMessages) return;
-        var msgDiv = document.createElement('div');
-        msgDiv.className = 'aim-msg';
+    let dragOffset = null;
 
-        var nameSpan = document.createElement('span');
-        nameSpan.className = 'aim-username ' + (isSelf ? 'self' : 'buddy');
-        nameSpan.textContent = username + ': ';
-
-        var textNode = document.createTextNode(text);
-
-        msgDiv.appendChild(nameSpan);
-        msgDiv.appendChild(textNode);
-        aimMessages.appendChild(msgDiv);
-        aimMessages.scrollTop = aimMessages.scrollHeight;
-    }
-
-    function getBuddyResponse(buddy) {
-        var responses = buddyResponses[buddy];
-        if (!responses) return "...";
-        var idx = buddyResponseIndex[buddy] % responses.length;
-        buddyResponseIndex[buddy]++;
-        return responses[idx];
-    }
-
-    function sendAimMessage() {
-        if (!aimInput || !currentBuddy) return;
-        var text = aimInput.value.trim();
-        if (!text) return;
-
-        addAimMessage('You', text, true);
-        aimInput.value = '';
-
-        // Show typing indicator
-        if (aimTyping) aimTyping.style.display = 'block';
-
-        // Buddy responds after a delay
-        var delay = 1000 + Math.random() * 2000;
-        setTimeout(function() {
-            if (aimTyping) aimTyping.style.display = 'none';
-            addAimMessage(currentBuddy, getBuddyResponse(currentBuddy), false);
-        }, delay);
-    }
-
-    if (aimSend) {
-        aimSend.addEventListener('click', sendAimMessage);
-    }
-
-    if (aimInput) {
-        aimInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                sendAimMessage();
-            }
-        });
-    }
-
-    if (aimClose) {
-        aimClose.addEventListener('click', function() {
-            if (aimChat) aimChat.style.display = 'none';
-            currentBuddy = null;
-        });
-    }
-
-    if (aimMinimize) {
-        aimMinimize.addEventListener('click', function() {
-            if (aimChat) aimChat.style.display = 'none';
-        });
-    }
-
-    // Draggable AIM window
-    if (aimTitlebar && aimChat) {
-        var isDragging = false;
-        var dragOffsetX = 0;
-        var dragOffsetY = 0;
-
-        aimTitlebar.addEventListener('mousedown', function(e) {
-            if (e.target.tagName === 'BUTTON') return;
-            isDragging = true;
-            var rect = aimChat.getBoundingClientRect();
-            dragOffsetX = e.clientX - rect.left;
-            dragOffsetY = e.clientY - rect.top;
-            e.preventDefault();
-        });
-
-        document.addEventListener('mousemove', function(e) {
-            if (!isDragging) return;
-            aimChat.style.left = (e.clientX - dragOffsetX) + 'px';
-            aimChat.style.top = (e.clientY - dragOffsetY) + 'px';
-            aimChat.style.right = 'auto';
-            aimChat.style.bottom = 'auto';
-        });
-
-        document.addEventListener('mouseup', function() {
-            isDragging = false;
-        });
-    }
-
-    // =========================================================================
-    // Done!
-    // =========================================================================
+    $('aim-titlebar').addEventListener('pointerdown', function(e) {
+        if (e.target.closest('button')) return;
+        const rect = aimChat.getBoundingClientRect();
+        dragOffset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    });
+    document.addEventListener('pointermove', function(e) {
+        if (dragOffset) moveChat(e.clientX - dragOffset.x, e.clientY - dragOffset.y);
+    });
+    document.addEventListener('pointerup', () => { dragOffset = null; });
+    document.addEventListener('pointercancel', () => { dragOffset = null; });
+    window.addEventListener('resize', function() {
+        if (aimChat.style.top) moveChat(parseFloat(aimChat.style.left), parseFloat(aimChat.style.top));
+    });
 });
