@@ -1,5 +1,19 @@
 // Y2K Nostalgic Website JavaScript
 
+// Global image error handler — replaces broken images with styled alt text fallback
+document.addEventListener('error', function(e) {
+    if (e.target.tagName === 'IMG' && !e.target.dataset.fallback) {
+        e.target.dataset.fallback = 'true';
+        var alt = e.target.alt || 'Image';
+        var fallback = document.createElement('div');
+        fallback.className = 'img-fallback';
+        fallback.textContent = alt;
+        fallback.style.width = e.target.width ? e.target.width + 'px' : 'auto';
+        fallback.style.height = e.target.height ? e.target.height + 'px' : 'auto';
+        e.target.replaceWith(fallback);
+    }
+}, true);
+
 // Wait for the DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
 
