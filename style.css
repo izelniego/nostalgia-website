@@ -192,6 +192,27 @@ h2 {
     min-height: 40px;
 }
 
+.movie-item .img-fallback {
+    height: 150px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    background: linear-gradient(135deg, #ffccff, #cc99ff);
+}
+
+.counter-digits {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+}
+
+.counter-digits .img-fallback {
+    background-color: #000033;
+    border: 1px solid #00ff00;
+    color: #00ff00;
+    font-family: monospace;
+    font-size: 1.2rem;
+}
+
 .intro {
     display: flow-root;
     text-align: left;
@@ -474,6 +495,7 @@ footer a:hover {
     margin-top: 10px;
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 10px;
 }
 

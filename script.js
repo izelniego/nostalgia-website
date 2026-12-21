@@ -1,18 +1,20 @@
 // Y2K Nostalgic Website JavaScript
 
-// Global image error handler — replaces broken images with styled alt text fallback
+function replaceBrokenImage(img) {
+    const fallback = document.createElement('div');
+    fallback.className = 'img-fallback';
+    fallback.textContent = img.alt || 'Image';
+    img.replaceWith(fallback);
+}
+
 document.addEventListener('error', function(e) {
-    if (e.target.tagName === 'IMG' && !e.target.dataset.fallback) {
-        e.target.dataset.fallback = 'true';
-        var alt = e.target.alt || 'Image';
-        var fallback = document.createElement('div');
-        fallback.className = 'img-fallback';
-        fallback.textContent = alt;
-        fallback.style.width = e.target.width ? e.target.width + 'px' : 'auto';
-        fallback.style.height = e.target.height ? e.target.height + 'px' : 'auto';
-        e.target.replaceWith(fallback);
-    }
+    if (e.target.tagName === 'IMG') replaceBrokenImage(e.target);
 }, true);
+
+// This script is deferred, so some images may have failed before the listener existed
+Array.from(document.images).forEach(function(img) {
+    if (img.complete && img.naturalWidth === 0) replaceBrokenImage(img);
+});
 
 // Wait for the DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
@@ -412,7 +414,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var constructionClicks = 0;
     var bsod = document.getElementById('bsod');
 
-    document.querySelectorAll('.construction img').forEach(function(img) {
+    document.querySelectorAll('.construction').forEach(function(img) {
         img.addEventListener('click', function() {
             constructionClicks++;
             if (constructionClicks >= 5 && bsod) {
