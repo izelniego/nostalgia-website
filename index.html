@@ -9,17 +9,17 @@
     <!-- Classic meta tags from the era -->
     <meta name="keywords" content="y2k, 90s, nostalgia, friends, titanic, rom com, millennium">
     <meta name="description" content="Take a trip back to the golden era of the internet!">
-    <!-- Add favicon - a classic smiley face -->
+    <!-- classic smiley face -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
 </head>
 <body id="top">
     <div class="stars"></div>
     <div class="twinkling"></div>
     
-    <!-- Add a Y2K-style popup on page load -->
-    <div id="welcome-popup" class="popup">
+    <!-- Y2K-style popup on page load -->
+    <div id="welcome-popup" class="popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
         <div class="popup-content">
-            <h2>Welcome to my site!</h2>
+            <h2 id="popup-title">Welcome to my site!</h2>
             <p>⭐ You've been chosen to view my awesome Y2K page! ⭐</p>
             <div id="dialup-status" style="display: none;">
                 <div class="dialup-progress">
@@ -28,24 +28,16 @@
                 <p id="dialup-text" class="dialup-text">Initializing modem...</p>
             </div>
             <button id="enter-site">Enter Site</button>
+            <p><a href="#main-content" id="skip-intro">Skip Intro &gt;&gt;</a></p>
         </div>
     </div>
     
-    <div class="visitor-counter">
-        <span>Visitors: </span>
-        <span id="counter">1,337</span>
-    </div>
-
-    <!-- Add a Y2K-style page cursor -->
-    <div id="custom-cursor"></div>
-
-    <div class="construction">
-        <img src="https://web.archive.org/web/20091027005903im_/http://www.geocities.com/hk/Daikanyama/1949/const.gif" alt="Under Construction">
-    </div>
-
-    <!-- Add a "new" animated gif -->
-    <div class="new-badge">
-        <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/new.gif" alt="New!">
+    <div class="top-bar">
+        <button type="button" class="construction" id="construction" aria-label="Under construction">🚧 UNDER CONSTRUCTION 🚧</button>
+        <div class="visitor-counter">
+            <span>Visitors: </span>
+            <span id="counter">1,337</span>
+        </div>
     </div>
 
     <div class="container">
@@ -53,15 +45,10 @@
             <h1 class="glitter-text">~*~* Back 2 The Y2K *~*~</h1>
             <div class="marquee">
                 <marquee scrollamount="3" behavior="alternate">
-                    ★彡 Welcome to my totally awesome website! Made with <3 in Notepad 彡★
+                    ★彡 Welcome to my totally awesome website! Made with &lt;3 in Notepad 彡★
                 </marquee>
             </div>
         </header>
-
-        <!-- Add a classic "skip intro" option -->
-        <div class="skip-intro">
-            <a href="#main-content">Skip Intro >></a>
-        </div>
 
         <nav>
             <ul>
@@ -70,16 +57,16 @@
                 <li><a href="#music">Music</a></li>
                 <li><a href="#fashion">Fashion</a></li>
                 <li><a href="#guestbook">Guestbook</a></li>
-                <!-- Add a new "Downloads" section -->
+                <!-- new "Downloads" section -->
                 <li><a href="#downloads">Downloads</a></li>
                 <li><a href="#quiz">Quiz</a></li>
             </ul>
         </nav>
 
         <main id="main-content">
-            <!-- Add a classic "last updated" indicator -->
+            <!-- classic "last updated" indicator -->
             <div class="last-updated">
-                <blink>Last Updated: April 23, 2003</blink>
+                <blink>Last Updated: April 23, 2003</blink> <span class="new-badge">NEW!</span>
             </div>
             
             <section id="home" class="active-section">
@@ -91,7 +78,6 @@
                     <div class="intro">
                         <p>Hey there! Remember when the internet made that dial-up sound? When AIM was life and your crush's away message was analyzed like Shakespeare? When rom-coms ruled the box office and everyone had "The Rachel" haircut?</p>
                         <p>This site is your time machine back to the days of butterfly clips, platform sandals, and boy bands with frosted tips. So grab your Discman, adjust your choker necklace, and let's get nostalgic!</p>
-                        <div class="clear"></div>
                     </div>
                 </div>
 
@@ -104,22 +90,22 @@
                 <h2>~*~ Totally Awesome Movies ~*~</h2>
                 <div class="movie-grid">
                     <div class="movie-item">
-                        <img src="https://m.media-amazon.com/images/M/MV5BMDdmZGU3NDQtY2E5My00ZTliLWIzOTUtMTY4ZGI1YjdiNjk3XkEyXkFqcGdeQXVyNTA4NzY1MzY@._V1_.jpg" alt="Titanic">
+                        <img src="https://m.media-amazon.com/images/M/MV5BMDdmZGU3NDQtY2E5My00ZTliLWIzOTUtMTY4ZGI1YjdiNjk3XkEyXkFqcGdeQXVyNTA4NzY1MzY@._V1_.jpg" alt="Titanic" data-fallback="images/titanic.svg">
                         <h3>Titanic (1997)</h3>
                         <p>"I'm the king of the world!" - Jack</p>
                     </div>
                     <div class="movie-item">
-                        <img src="https://m.media-amazon.com/images/M/MV5BMzBmOGQ0NWItOTZjZC00ZDAxLTgyOTEtODJiYWQ2YWNiYWVjXkEyXkFqcGdeQXVyNTE1NjY5Mg@@._V1_.jpg" alt="Clueless">
+                        <img src="https://m.media-amazon.com/images/M/MV5BMzBmOGQ0NWItOTZjZC00ZDAxLTgyOTEtODJiYWQ2YWNiYWVjXkEyXkFqcGdeQXVyNTE1NjY5Mg@@._V1_.jpg" alt="Clueless" data-fallback="images/clueless.svg">
                         <h3>Clueless (1995)</h3>
                         <p>"As if!" - Cher</p>
                     </div>
                     <div class="movie-item">
-                        <img src="https://m.media-amazon.com/images/M/MV5BMmVhZjhlZDYtMDAwZi00MDcyLTgzOTItOWNiZjY0YmE0MGE0XkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_.jpg" alt="10 Things I Hate About You">
+                        <img src="https://m.media-amazon.com/images/M/MV5BMmVhZjhlZDYtMDAwZi00MDcyLTgzOTItOWNiZjY0YmE0MGE0XkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_.jpg" alt="10 Things I Hate About You" data-fallback="images/ten-things.svg">
                         <h3>10 Things I Hate About You (1999)</h3>
                         <p>Heath Ledger singing on the bleachers = LIFE</p>
                     </div>
                     <div class="movie-item">
-                        <img src="https://m.media-amazon.com/images/M/MV5BZDRkZGUxZmEtZDdiZC00NGJmLWFiODAtN2RiMzY3ODhjNTU4XkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_.jpg" alt="How to Lose a Guy in 10 Days">
+                        <img src="https://m.media-amazon.com/images/M/MV5BZDRkZGUxZmEtZDdiZC00NGJmLWFiODAtN2RiMzY3ODhjNTU4XkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_.jpg" alt="How to Lose a Guy in 10 Days" data-fallback="images/ten-days.svg">
                         <h3>How to Lose a Guy in 10 Days (2003)</h3>
                         <p>Frost yourself!</p>
                     </div>
@@ -130,17 +116,18 @@
                 <h2>~*~ Ultimate Playlist ~*~</h2>
                 <div class="music-player">
                     <div class="now-playing">
-                        <div class="spinning-cd css-cd" aria-label="CD"></div>
+                        <div class="spinning-cd paused" id="cd"></div>
                         <div>
                             <h3>Now Playing:</h3>
                             <p id="song-title">"...Baby One More Time" - Britney Spears</p>
                             <div class="controls">
-                                <button id="prev">◀◀</button>
-                                <button id="play">▶</button>
-                                <button id="next">▶▶</button>
+                                <button id="prev" aria-label="Previous song">◀◀</button>
+                                <button id="play" aria-label="Play">▶</button>
+                                <button id="next" aria-label="Next song">▶▶</button>
                             </div>
                         </div>
                     </div>
+                    <p class="music-note">♫ These are original 8-bit tunes, not the real recordings. No sound on an iPhone? Turn off silent mode.</p>
                     <div class="playlist">
                         <h4>My Mix CD Tracklist:</h4>
                         <ol>
@@ -160,45 +147,45 @@
                 <h2>~*~ Fashion Flashback ~*~</h2>
                 <div class="fashion-items">
                     <div class="fashion-item">
-                        <div class="fashion-emoji">🦋</div>
+                        <img src="images/butterfly-clips.svg" alt="Butterfly Clips">
                         <h3>Butterfly Clips</h3>
                     </div>
                     <div class="fashion-item">
-                        <div class="fashion-emoji">👠</div>
+                        <img src="images/platform-shoes.svg" alt="Platform Shoes">
                         <h3>Platform Shoes</h3>
                     </div>
                     <div class="fashion-item">
-                        <div class="fashion-emoji">📿</div>
+                        <img src="images/choker.svg" alt="Choker Necklaces">
                         <h3>Choker Necklaces</h3>
                     </div>
                     <div class="fashion-item">
-                        <div class="fashion-emoji">💇</div>
+                        <img src="images/frosted-tips.svg" alt="Frosted Tips">
                         <h3>Frosted Tips</h3>
                     </div>
                 </div>
             </section>
 
-            <!-- Add a new Downloads section -->
+            <!-- new Downloads section -->
             <section id="downloads">
                 <h2>~*~ Cool Downloads ~*~</h2>
                 <div class="download-items">
                     <div class="download-item">
-                        <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/download.gif" alt="Download">
+                        <div class="download-icon" aria-hidden="true">🖼️</div>
                         <h3>Desktop Wallpapers</h3>
                         <p>Make your computer look rad!</p>
-                        <a href="#" class="download-button">Download Now</a>
+                        <a href="downloads/y2k-wallpaper.png" download class="download-button">Download Now</a>
                     </div>
                     <div class="download-item">
-                        <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/download.gif" alt="Download">
+                        <div class="download-icon" aria-hidden="true">😎</div>
                         <h3>AIM Buddy Icons</h3>
                         <p>Show off your personality!</p>
-                        <a href="#" class="download-button">Download Now</a>
+                        <a href="downloads/buddy-icons.zip" download class="download-button">Download Now</a>
                     </div>
                     <div class="download-item">
-                        <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/download.gif" alt="Download">
+                        <div class="download-icon" aria-hidden="true">🎹</div>
                         <h3>MIDI Songs</h3>
                         <p>Music for your site!</p>
-                        <a href="#" class="download-button">Download Now</a>
+                        <a href="downloads/y2k-dreams.mid" download class="download-button">Download Now</a>
                     </div>
                 </div>
             </section>
@@ -208,15 +195,15 @@
                 <form id="guestbook-form">
                     <div class="form-group">
                         <label for="name">Name:</label>
-                        <input type="text" id="name" required>
+                        <input type="text" id="name" maxlength="40" required>
                     </div>
                     <div class="form-group">
-                        <label for="email">Email:</label>
-                        <input type="email" id="email" required>
+                        <label for="email">Email: <span class="char-count">(optional, never saved or shown)</span></label>
+                        <input type="email" id="email">
                     </div>
                     <div class="form-group">
                         <label for="asl">A/S/L:</label>
-                        <input type="text" id="asl" placeholder="16/F/Cali">
+                        <input type="text" id="asl" maxlength="40" placeholder="16/F/Cali">
                     </div>
                     <div class="form-group">
                         <label for="message">Message: <span id="char-count" class="char-count">(0/500)</span></label>
@@ -240,6 +227,7 @@
 
                 <div class="guestbook-entries" id="guestbook-entries">
                     <h3>Recent Entries:</h3>
+                    <p class="music-note">Entries you add are saved in this browser only.</p>
                     <div class="entry">
                         <p class="entry-header">From: JoeyTribbiani (25/M/NYC) - 04/23/2003</p>
                         <p class="entry-message">How YOU doin'? This site is awesome! Could it BE any more nostalgic?</p>
@@ -254,9 +242,9 @@
             <section id="quiz">
                 <h2>~*~ Test Your Y2K Knowledge! ~*~</h2>
                 <div class="quiz-container">
-                    <div id="quiz-question" class="quiz-question"></div>
+                    <div id="quiz-question" class="quiz-question" aria-live="polite"></div>
                     <div id="quiz-options" class="quiz-options"></div>
-                    <div id="quiz-progress" class="quiz-progress">
+                    <div id="quiz-progress" class="quiz-progress" style="display: none;">
                         <div id="quiz-progress-bar" class="quiz-progress-bar"></div>
                     </div>
                     <p id="quiz-score-text" class="quiz-score-text"></p>
@@ -274,27 +262,27 @@
             <div class="buddy-list">
                 <h3>Buddy List</h3>
                 <p class="buddy-list-subtitle">Click a buddy to chat!</p>
-                <div class="buddy online" data-buddy="ChandlerBing" data-away="">
-                    <span class="status">●</span> ChandlerBing
-                </div>
-                <div class="buddy away" data-buddy="RossGeller" data-away="At the museum">
-                    <span class="status">●</span> RossGeller <span class="away-msg">(Away: At the museum)</span>
-                </div>
-                <div class="buddy online" data-buddy="MonicaGeller" data-away="">
-                    <span class="status">●</span> MonicaGeller
-                </div>
-                <div class="buddy offline" data-buddy="PhoebeBuffay" data-away="Smelly Cat rehearsal">
-                    <span class="status">●</span> PhoebeBuffay
-                </div>
+                <button type="button" class="buddy online" data-buddy="ChandlerBing" data-away="">
+                    <span class="status" role="img" aria-label="online"></span> ChandlerBing
+                </button>
+                <button type="button" class="buddy away" data-buddy="RossGeller" data-away="At the museum">
+                    <span class="status" role="img" aria-label="away"></span> RossGeller <span class="away-msg">(Away: At the museum)</span>
+                </button>
+                <button type="button" class="buddy online" data-buddy="MonicaGeller" data-away="">
+                    <span class="status" role="img" aria-label="online"></span> MonicaGeller
+                </button>
+                <button type="button" class="buddy offline" data-buddy="PhoebeBuffay" data-away="Smelly Cat rehearsal">
+                    <span class="status" role="img" aria-label="offline"></span> PhoebeBuffay
+                </button>
             </div>
 
             <div class="links">
                 <h3>Cool Links</h3>
                 <ul>
-                    <li><a href="#" target="_blank" rel="noopener noreferrer">My Angelfire Site</a></li>
-                    <li><a href="#" target="_blank" rel="noopener noreferrer">Dawson's Creek Fan Page</a></li>
-                    <li><a href="#" target="_blank" rel="noopener noreferrer">Free Smileys & Emoticons</a></li>
-                    <li><a href="#" target="_blank" rel="noopener noreferrer">Napster (RIP)</a></li>
+                    <li><a href="#">My Angelfire Site</a></li>
+                    <li><a href="#">Dawson's Creek Fan Page</a></li>
+                    <li><a href="#">Free Smileys &amp; Emoticons</a></li>
+                    <li><a href="#">Napster (RIP)</a></li>
                 </ul>
             </div>
 
@@ -307,42 +295,30 @@
                 </div>
             </div>
 
-            <!-- Add a poll widget -->
+            <!-- poll widget -->
             <div class="poll">
                 <h3>Daily Poll</h3>
                 <p>Best Boy Band?</p>
                 <form id="poll-form">
-                    <div><input type="radio" name="poll" id="nsync"> <label for="nsync">*NSYNC</label></div>
-                    <div><input type="radio" name="poll" id="bsb"> <label for="bsb">Backstreet Boys</label></div>
-                    <div><input type="radio" name="poll" id="98degrees"> <label for="98degrees">98 Degrees</label></div>
-                    <div><input type="radio" name="poll" id="o-town"> <label for="o-town">O-Town</label></div>
+                    <div><input type="radio" name="poll" id="nsync" value="nsync"> <label for="nsync">*NSYNC</label></div>
+                    <div><input type="radio" name="poll" id="bsb" value="bsb"> <label for="bsb">Backstreet Boys</label></div>
+                    <div><input type="radio" name="poll" id="98degrees" value="98degrees"> <label for="98degrees">98 Degrees</label></div>
+                    <div><input type="radio" name="poll" id="o-town" value="o-town"> <label for="o-town">O-Town</label></div>
                     <button type="submit">Vote!</button>
                 </form>
-                <div class="poll-results">
-                    <div class="result-bar" style="width: 45%;">*NSYNC (45%)</div>
-                    <div class="result-bar" style="width: 35%;">Backstreet Boys (35%)</div>
-                    <div class="result-bar" style="width: 15%;">98 Degrees (15%)</div>
-                    <div class="result-bar" style="width: 5%;">O-Town (5%)</div>
-                </div>
+                <div class="poll-results" id="poll-results"></div>
             </div>
             
-            <!-- Add a classic web counter -->
+            <!-- classic web counter -->
             <div class="web-counter">
                 <h3>Page Views</h3>
-                <div class="counter-digits">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/0.gif" alt="0">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/0.gif" alt="0">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/1.gif" alt="1">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/3.gif" alt="3">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/3.gif" alt="3">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/7.gif" alt="7">
-                </div>
+                <div class="counter-digits" id="counter-digits"></div>
             </div>
         </aside>
 
         <footer>
             <div class="midi-player">
-                <p>Background MIDI: "My Heart Will Go On" - <a href="#" id="toggle-music">Stop Music</a></p>
+                <p>Background MIDI: <span id="midi-title">"...Baby One More Time" - Britney Spears</span> - <a href="#" id="toggle-music" role="button">Play Music</a></p>
             </div>
             <p>© 1999-2003 Back2TheY2K | Made with Microsoft FrontPage</p>
             <p>
@@ -351,18 +327,16 @@
                 <a href="#">AIM: Back2TheY2K</a>
             </p>
             <div class="badges">
-                <img src="https://web.archive.org/web/20091027034228/http://www.geocities.com/Paris/Rue/1208/netnow3.gif" alt="Netscape Now">
-                <img src="https://web.archive.org/web/20091027034228/http://www.geocities.com/Paris/Rue/1208/ie_anim.gif" alt="Internet Explorer">
-                <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/noframes.gif" alt="No Frames">
-                <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/madewithnotepad.gif" alt="Made with Notepad">
-                <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/bestviewed800.gif" alt="Best viewed at 800x600">
-                <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/y2k_compliant.gif" alt="Y2K Compliant">
+                <span class="badge badge-netscape"><b>N</b> Netscape NOW!</span>
+                <span class="badge badge-ie"><b>e</b> Internet Explorer</span>
+                <span class="badge badge-noframes">NO FRAMES!</span>
+                <span class="badge badge-notepad">Made with Notepad</span>
+                <span class="badge badge-res">Best viewed at 800x600</span>
+                <span class="badge badge-y2k">Y2K Compliant ✔</span>
             </div>
-            <!-- Add a classic "sign my guestbook" animated gif -->
+            <!-- classic "sign my guestbook" animated gif -->
             <div class="sign-guestbook">
-                <a href="#guestbook">
-                    <img src="https://web.archive.org/web/20091020152356/http://www.geocities.com/Hollywood/Hills/8521/guestbook.gif" alt="Sign my guestbook!">
-                </a>
+                <a href="#guestbook">✍ Sign my guestbook! ✍</a>
             </div>
         </footer>
     </div>
@@ -374,17 +348,17 @@
         <div class="aim-titlebar" id="aim-titlebar">
             <span id="aim-chat-title">ChandlerBing - Instant Message</span>
             <div class="aim-titlebar-buttons">
-                <button class="aim-btn aim-minimize" id="aim-minimize">_</button>
-                <button class="aim-btn aim-close" id="aim-close">X</button>
+                <button class="aim-btn aim-minimize" id="aim-minimize" aria-label="Minimize chat">_</button>
+                <button class="aim-btn aim-close" id="aim-close" aria-label="Close chat">X</button>
             </div>
         </div>
         <div class="aim-body">
-            <div class="aim-messages" id="aim-messages"></div>
+            <div class="aim-messages" id="aim-messages" aria-live="polite"></div>
             <div class="aim-typing" id="aim-typing" style="display: none;">
                 <em><span id="aim-typing-name">ChandlerBing</span> is typing...</em>
             </div>
             <div class="aim-input-area">
-                <input type="text" id="aim-input" placeholder="Type a message..." autocomplete="off">
+                <input type="text" id="aim-input" aria-label="Message" placeholder="Type a message..." autocomplete="off">
                 <button id="aim-send">Send</button>
             </div>
         </div>
@@ -401,13 +375,13 @@
             <p>*  Press CTRL+ALT+DEL to restart your computer. You will</p>
             <p>   lose any unsaved information in all applications.</p>
             <br>
-            <p style="text-align: center;">Press any key to continue _</p>
+            <p style="text-align: center;">Press any key (or tap) to continue _</p>
         </div>
     </div>
 
-    <!-- Add a classic "back to top" button -->
+    <!-- classic "back to top" button -->
     <div class="back-to-top">
         <a href="#top">↑ Back to Top ↑</a>
     </div>
 </body>
-</html> 
+</html>
